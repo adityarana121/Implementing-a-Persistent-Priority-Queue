@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: priority_queue_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: priority_queue_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d priority_queue_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: priority_queue_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgrespassword@postgres:5432/priority_queue_db
+      - PGHOST=postgres
+      - PGDATABASE=priority_queue_db
+      - PGUSER=postgres
+      - PGPASSWORD=postgrespassword
+      - PGPORT=5432
+    command: sh -c "python test_module.py && python examples/run_all.py"
+
+volumes:
+  postgres_data:

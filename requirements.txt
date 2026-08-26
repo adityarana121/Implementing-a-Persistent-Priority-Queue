@@ -1,0 +1,2 @@
+# Persistent Priority Queue Dependencies
+psycopg2-binary>=2.9.0
